@@ -66,24 +66,6 @@ Some resources also have limitations on the region. And your test Terraform conf
 ##### Example
 
 ```go
-func TestAccAzureRMResourceGroup_basic(t *testing.T) {
-    ri := acctest.RandInt()
-    config := testAccAzureRMRedisCache_basic(ri, testLocation())
-}
-
-func testAccAzureRMResourceGroup_basic(rInt int, location string) string {
-    return fmt.Sprintf(`
-resource "azurerm_resource_group" "test" {
-  name     = "acctestRG-%d"
-  location = "%s"
-}
-`, rInt, location)
-}
-```
-
-##### Example
-
-```go
 func TestAccAzureRMStorageAccount_basic(t *testing.T) {
     ri := acctest.RandInt()
     config := testAccAzureRMStorageAccount_basic(ri, rs, location)
