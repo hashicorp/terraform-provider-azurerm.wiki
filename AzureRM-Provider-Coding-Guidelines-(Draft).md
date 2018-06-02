@@ -10,6 +10,7 @@ We adopt the style of [C++ Core Guidelines](https://github.com/isocpp/CppCoreGui
 
 * [In: Introduction](#S-introduction)
 * [P: Philosophy](#S-philosophy)
+* [TACC: Acceptance Test](#S-testacc)
 
 
 ## <a name="S-abstract"></a>Abstract
@@ -23,3 +24,99 @@ Comments and suggestions for improvements are most welcome. We plan to modify an
 
 
 ## <a name="S-philosophy"></a>P: Philosophy
+
+
+## <a name="S-testacc"></a>TACC: Acceptance Test
+
+An acceptance test is used to make sure the whole end-to-end process works targeting the real Azure environment.
+
+Acceptance test summary:
+
+* [TACC.1: Separate test case and Terraform configuration to different functions](#Rtacc-sepconfig)
+* [TACC.2: Always use random numbers and test location in configuration](#Rtacc-randnumloc)
+* [TACC.3: Append more arguments after random number and location to configuration function](#Rtacc-customarg)
+
+### <a name="Rtacc-sepconfig"></a>TACC.1: Separate test case and Terraform configuration to different functions
+
+##### Reason
+
+TBD
+
+##### Example
+
+```go
+func TestAccAzureRMResourceGroup_basic(t *testing.T) {
+}
+
+func testAccAzureRMResourceGroup_basic(...) string {
+    // Return Terraform configuration string
+}
+```
+
+The function with test logic should be public and it accepts one argument of type `testing.T`. The configuration function must be private and it needs to return the configuration string which will be used by the public test case function (which is `TestAccAzureRMResourceGroup_basic` in this case).
+
+### <a name="Rtacc-randnumloc"></a>TACC.2: Always use random numbers and test location in configuration
+
+##### Reason
+
+Azure has some limitation on resources with duplicated names. For example, Azure doesn't allow more than two storage accounts with the same name (even across subscriptions). To mitigate such kind of errors, always make sure your resources names are appended with a random number.
+
+Some resources also have limitations on the region. And your test Terraform configuration should read the `"ARM_TEST_LOCATION"` environment variable. Fortunately you don't need to do it by yourself, we've provided a helper function called `testLocation()` to help with that.
+
+##### Example
+
+```go
+func TestAccAzureRMResourceGroup_basic(t *testing.T) {
+    ri := acctest.RandInt()
+    config := testAccAzureRMRedisCache_basic(ri, testLocation())
+}
+
+func testAccAzureRMResourceGroup_basic(rInt int, location string) string {
+    return fmt.Sprintf(`
+resource "azurerm_resource_group" "test" {
+  name     = "acctestRG-%d"
+  location = "%s"
+}
+`, rInt, location)
+}
+```
+
+##### Example
+
+```go
+func TestAccAzureRMStorageAccount_basic(t *testing.T) {
+    ri := acctest.RandInt()
+    config := testAccAzureRMStorageAccount_basic(ri, rs, location)
+}
+
+func testAccAzureRMSqlDatabase_basic(rInt int, location string) string {
+    return fmt.Sprintf(`
+resource "azurerm_resource_group" "test" {
+  name     = "acctestRG-%d"
+  location = "%s"
+}
+
+resource "azurerm_sql_server" "test" {
+  name                = "acctestsqlserver%d"
+  resource_group_name = "${azurerm_resource_group.test.name}"
+  location            = "${azurerm_resource_group.test.location}"
+  ...
+}
+`, rInt, location, rInt)
+}
+```
+
+In this case, you have two resources to be tested, and the best practice is to reuse the random number here.
+
+### <a name="Rtacc-customarg"></a>TACC.3: Append more arguments after random number and location to configuration function
+
+##### Reason
+
+TBD
+
+##### Example
+
+```go
+func testAccAzureRMAppService_clientAffinity(rInt int, location string, clientAffinity bool) string {
+}
+```
