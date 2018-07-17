@@ -1,6 +1,6 @@
 # AzureRM Provider Coding Guidelines
 
-June 1, 2018
+July 16, 2018
 
 
 Editors:
@@ -10,6 +10,8 @@ We adopt the style of [C++ Core Guidelines](https://github.com/isocpp/CppCoreGui
 
 * [In: Introduction](#S-introduction)
 * [P: Philosophy](#S-philosophy)
+* [SCH: Schema Definition](#S-schema)
+* [CRUD: CRUD Methods](#S-crud)
 * [TACC: Acceptance Test](#S-testacc)
 
 
@@ -25,6 +27,67 @@ Comments and suggestions for improvements are most welcome. We plan to modify an
 
 ## <a name="S-philosophy"></a>P: Philosophy
 
+
+## <a name="S-schema"></a>SCH: Schema Definition
+
+A terraform schema is used to define the attributes together with the corresponding types which could be used by users in terraform HCL (typically `*.tf` files).
+
+Schema definition summary:
+
+* [SCH.1: Use unified definitions for `name`, `location`, `resource_group_name` and `tags`](#Rsch-common)
+
+### <a name="Rsch-common"></a>SCH.1: Use unified definitions for `name`, `location`, `resource_group_name` and `tags`
+
+##### Reason
+
+It would be easier to maintain and less error-prone if all resources are using the same common schema definitions.
+
+##### Example
+
+Declare the `name` schema as:
+
+```go
+"name": {
+    Type:         schema.TypeString,
+    Required:     true,
+    ForceNew:     true,
+    ValidateFunc: validation.NoZeroValues,
+},
+```
+
+Where [`validation.NoZeroValues`](https://github.com/hashicorp/terraform/blob/master/helper/validation/validation.go#L135) is a validation method provided by Terraform core.
+
+##### Example
+
+Declare the `location` schema as:
+
+```go
+"location": locationSchema(),
+```
+
+Where [`locationSchema`](https://github.com/terraform-providers/terraform-provider-azurerm/blob/master/azurerm/location.go#L9) is a helper method to create the location definition.
+
+##### Example
+
+Declare the `resource_group_name` schema as:
+
+```go
+"resource_group_name": resourceGroupNameSchema(),
+```
+
+Where [`resourceGroupNameSchema`](https://github.com/terraform-providers/terraform-provider-azurerm/blob/master/azurerm/resource_group_name.go#L11) is a helper method to create the resource group name definition.
+
+##### Example
+
+Declare the `tags` schema as:
+
+```go
+"tags": tagsSchema(),
+```
+
+Where [`tagsSchema`](https://github.com/terraform-providers/terraform-provider-azurerm/blob/master/azurerm/tags.go#L11) is a helper method to create the tags definition.
+
+## <a name="S-crud"></a>CRUD: CRUD Methods
 
 ## <a name="S-testacc"></a>TACC: Acceptance Test
 
